@@ -477,6 +477,85 @@
       from { opacity: 0; transform: translateY(-10px) scale(0.95); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
+    #threeMount { touch-action: none; }
+
+    /* Virtual Joystick (Mobile & Touch) */
+    .joy-zone {
+      position: fixed;
+      left: 18px;
+      bottom: 84px;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: rgba(252, 244, 225, 0.35);
+      border: 2.5px solid rgba(197, 162, 112, 0.75);
+      backdrop-filter: blur(6px);
+      z-index: 22;
+      touch-action: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .joy-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #fcf4df, #dfc18a);
+      border: 2.5px solid #9e7640;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.22);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+
+    /* Compass Minimap */
+    .minimap {
+      position: fixed;
+      left: 16px;
+      bottom: 118px;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: rgba(24, 78, 110, 0.78);
+      border: 3px solid var(--parchment-border);
+      box-shadow: var(--shadow);
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    @media (hover: none) and (pointer: coarse), (max-width: 900px) {
+      .joy-zone { display: flex; }
+      .minimap { left: auto; right: 14px; top: 68px; bottom: auto; width: 84px; height: 84px; }
+      .hint-badge { display: none; }
+    }
+
+    @media (max-width: 768px) {
+      .top-hud { top: 8px; left: 8px; right: 8px; gap: 6px; }
+      .pill-card { padding: 5px 10px; font-size: 0.74rem; gap: 4px; }
+      .logo-pill { font-size: 0.84rem; padding: 5px 11px; }
+      .log-drawer {
+        left: 8px;
+        right: 8px;
+        bottom: 68px;
+        top: auto;
+        width: auto;
+        max-width: none;
+        height: 48vh;
+        border-radius: 22px;
+      }
+      .log-drawer.hidden { transform: translateY(120%); }
+      .bottom-dock {
+        bottom: 10px;
+        padding: 5px 10px;
+        gap: 6px;
+        max-width: calc(100vw - 16px);
+      }
+      .dock-status { display: none; }
+      .bottom-dock button { padding: 7px 11px; font-size: 0.78rem; white-space: nowrap; }
+      .joy-zone { left: 12px; bottom: 72px; width: 92px; height: 92px; }
+      .joy-knob { width: 38px; height: 38px; }
+      .title-scroll { padding: 18px 26px; }
+      .title-scroll h1 { font-size: 2.0rem; }
+    }
   </style>
 </head>
 <body>
@@ -540,6 +619,9 @@
   </aside>
 
   <div class="hint-badge">🖱️ 섬 클릭: 자동 항해 · ⌨️ WASD/방향키: 직접 조종 · 드래그/휠: 카메라</div>
+
+  <canvas class="minimap" id="minimapCanvas" width="104" height="104"></canvas>
+  <div class="joy-zone" id="joyZone"><div class="joy-knob" id="joyKnob"></div></div>
 
   <div class="bottom-dock">
     <div class="dock-status" id="voyageStatus">📍 햇살 항구마을</div>
@@ -1678,21 +1760,23 @@
     bottleMesh.position.set(12, 0.25, 12);
     scene.add(bottleMesh);
 
-    // Camera Orbit + Zoom
+    // Camera Orbit + Zoom + Mobile Pinch Zoom
     let camYaw = 0.52;
     let camPitch = 0.48;
     let camDist = 34;
     let isDragging = false;
     let dragMoved = false;
     let prevMouse = { x: 0, y: 0 };
+    let pinchDist = null;
 
     mount.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch' && !e.isPrimary) return;
       isDragging = true;
       dragMoved = false;
       prevMouse = { x: e.clientX, y: e.clientY };
     });
     window.addEventListener('pointermove', e => {
-      if (!isDragging) return;
+      if (!isDragging || pinchDist !== null) return;
       const dx = e.clientX - prevMouse.x;
       const dy = e.clientY - prevMouse.y;
       if (Math.hypot(dx, dy) > 4) dragMoved = true;
@@ -1701,10 +1785,90 @@
       prevMouse = { x: e.clientX, y: e.clientY };
     });
     window.addEventListener('pointerup', () => { isDragging = false; });
+    mount.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    mount.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && pinchDist !== null) {
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        camDist = Math.max(16, Math.min(75, camDist - (nd - pinchDist) * 0.12));
+        pinchDist = nd;
+      }
+    }, { passive: true });
+    mount.addEventListener('touchend', e => {
+      if (e.touches.length < 2) pinchDist = null;
+    });
     mount.addEventListener('wheel', e => {
       e.preventDefault();
       camDist = Math.max(16, Math.min(75, camDist + e.deltaY * 0.02));
     }, { passive: false });
+
+    // Mobile Virtual Joystick
+    let joyX = 0, joyY = 0;
+    const joyZone = document.getElementById('joyZone');
+    const joyKnob = document.getElementById('joyKnob');
+    let joyActiveId = null;
+    function updateJoy(cx, cy) {
+      const rect = joyZone.getBoundingClientRect();
+      const ox = rect.left + rect.width / 2;
+      const oy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.36;
+      let dx = cx - ox, dy = cy - oy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      joyX = dx / maxR;
+      joyY = dy / maxR;
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+    joyZone.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      joyActiveId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointermove', e => {
+      if (joyActiveId === e.pointerId) updateJoy(e.clientX, e.clientY);
+    });
+    const resetJoy = e => {
+      if (joyActiveId === e.pointerId) {
+        joyActiveId = null;
+        joyX = 0; joyY = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      }
+    };
+    joyZone.addEventListener('pointerup', resetJoy);
+    joyZone.addEventListener('pointercancel', resetJoy);
+
+    // Compass Minimap Renderer
+    const mmCanvas = document.getElementById('minimapCanvas');
+    const mmCtx = mmCanvas.getContext('2d');
+    function drawMinimap() {
+      const w = mmCanvas.width, h = mmCanvas.height;
+      const cx = w / 2, cy = h / 2, scale = 0.48;
+      mmCtx.clearRect(0, 0, w, h);
+      // Compass crosshairs
+      mmCtx.strokeStyle = 'rgba(255,255,255,0.16)';
+      mmCtx.lineWidth = 1;
+      mmCtx.beginPath(); mmCtx.moveTo(cx, 6); mmCtx.lineTo(cx, h - 6); mmCtx.moveTo(6, cy); mmCtx.lineTo(w - 6, cy); mmCtx.stroke();
+      // Islands
+      ISLANDS.forEach(isl => {
+        const ix = cx + isl.x * scale;
+        const iy = cy + isl.z * scale;
+        mmCtx.fillStyle = '#' + isl.grass.toString(16).padStart(6, '0');
+        mmCtx.beginPath(); mmCtx.arc(ix, iy, 6.5, 0, Math.PI * 2); mmCtx.fill();
+        if (isl.id === state.currentIsland) {
+          mmCtx.strokeStyle = '#fff'; mmCtx.lineWidth = 1.8; mmCtx.stroke();
+        }
+      });
+      // Player Ship / Cat dot
+      const px = cx + (state.onFoot ? playerChar.position.x : shipGroup.position.x) * scale;
+      const py = cy + (state.onFoot ? playerChar.position.z : shipGroup.position.z) * scale;
+      mmCtx.fillStyle = '#ffdf6b';
+      mmCtx.beginPath(); mmCtx.arc(px, py, 3.8, 0, Math.PI * 2); mmCtx.fill();
+      mmCtx.strokeStyle = '#3e2b1d'; mmCtx.lineWidth = 1.2; mmCtx.stroke();
+    }
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -1745,6 +1909,9 @@
       audio.init();
       audio.click();
       document.getElementById('titleOverlay').classList.add('hidden');
+      if (window.innerWidth <= 768) {
+        document.getElementById('logDrawer').classList.add('hidden');
+      }
       updateHeader();
       renderTab();
     }
@@ -1963,7 +2130,12 @@
         if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
         if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
         if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+        if (Math.abs(joyX) > 0.12 || Math.abs(joyY) > 0.12) {
+          moveX += joyX;
+          moveZ += joyY;
+        }
       }
+      drawMinimap();
 
       let moving = false;
       if (state.onFoot) {
