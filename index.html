@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>바다마을 항해일지 — 따뜻한 항구의 아침</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --parchment: #f7e9cb;
+      --parchment-light: #fcf4e1;
+      --parchment-border: #c5a270;
+      --wood-dark: #5c3d24;
+      --ink: #3e2b1d;
+      --muted: #7c634a;
+      --teal: #2b8a88;
+      --teal-soft: #dff4f2;
+      --gold: #d98218;
+      --coral: #d9534f;
+      --coral-soft: #fde8e8;
+      --shadow: 0 12px 32px rgba(48, 30, 14, 0.22);
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
+      color: var(--ink);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: #ffd8be;
+    }
+    h1, h2, h3, .font-cute {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    #threeMount {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+    #threeMount:active { cursor: grabbing; }
+
+    #labelsLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .island-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: linear-gradient(180deg, var(--parchment-light), var(--parchment));
+      border: 2.5px solid var(--parchment-border);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.92rem;
+      color: var(--ink);
+      box-shadow: 0 6px 16px rgba(48, 30, 14, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      white-space: nowrap;
+    }
+    .island-tag:hover { transform: translate(-50%, -108%) scale(1.06); }
+    .island-tag.active {
+      background: linear-gradient(180deg, #3da8a5, #277d7b);
+      color: #fff;
+      border-color: #d7f5f3;
+    }
+
+    /* Title Screen Overlay */
+    .title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 240, 210, 0.12), rgba(45, 32, 22, 0.35));
+      backdrop-filter: blur(2px);
+      transition: opacity 0.45s ease;
+      padding: 20px;
+    }
+    .title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .title-scroll {
+      background: linear-gradient(180deg, #fcf2da 0%, #efd8ab 100%);
+      border: 4px solid #b88e56;
+      border-radius: 28px;
+      padding: 22px 44px;
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(42, 24, 10, 0.35), inset 0 0 0 3px rgba(255, 250, 236, 0.7);
+      margin-bottom: 26px;
+      position: relative;
+    }
+    .title-scroll .top-ship { font-size: 2.2rem; display: block; margin-bottom: 2px; }
+    .title-scroll h1 {
+      margin: 0;
+      font-size: 2.7rem;
+      color: #234b6e;
+      text-shadow: 0 2px 0 #fff8e8;
+      line-height: 1.15;
+    }
+    .title-scroll p {
+      margin: 6px 0 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .title-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 270px;
+    }
+    .parchment-btn {
+      background: linear-gradient(180deg, #fcf4df, #ead09f);
+      border: 3px solid #b58c53;
+      border-radius: 18px;
+      padding: 13px 20px;
+      font-family: 'Jua', sans-serif;
+      font-size: 1.18rem;
+      color: var(--ink);
+      box-shadow: 0 5px 0 #8f6939, 0 10px 20px rgba(0,0,0,0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .parchment-btn:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-2px); }
+    .parchment-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #8f6939; }
+    .parchment-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .parchment-btn.primary {
+      background: linear-gradient(180deg, #fff9e6, #f8d88c);
+      border-color: #d69838;
+      box-shadow: 0 5px 0 #a8701d, 0 10px 24px rgba(217, 130, 24, 0.35);
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(36, 24, 14, 0.45);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--parchment-light);
+      border: 3px solid var(--parchment-border);
+      border-radius: 24px;
+      padding: 22px 26px;
+      width: 340px;
+      max-width: 90vw;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+      gap: 10px;
+    }
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .pill-card {
+      background: linear-gradient(180deg, var(--parchment-light), var(--parchment));
+      border: 2px solid var(--parchment-border);
+      border-radius: 999px;
+      padding: 7px 15px;
+      box-shadow: 0 6px 16px rgba(48, 30, 14, 0.16);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--ink);
+    }
+    .pill-card.bells {
+      background: linear-gradient(180deg, #fff6d1, #f6d57a);
+      border-color: #c99232;
+      color: #704300;
+    }
+    .logo-pill {
+      background: linear-gradient(180deg, #355f88, #234466);
+      color: #fff9ec;
+      border-color: #c5a270;
+      font-family: 'Jua', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 400;
+      cursor: pointer;
+    }
+
+    /* Nook/Logbook Drawer */
+    .log-drawer {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      bottom: 84px;
+      width: 395px;
+      max-width: calc(100vw - 32px);
+      background: rgba(252, 244, 225, 0.94);
+      backdrop-filter: blur(14px);
+      border: 3px solid var(--parchment-border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 25;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .log-drawer.hidden {
+      transform: translateX(425px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 7px;
+      gap: 5px;
+      background: rgba(197, 162, 112, 0.22);
+      border-bottom: 2px solid var(--parchment-border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 14px;
+      padding: 9px 4px;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.88rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #fffdf7;
+      color: #234b6e;
+      box-shadow: 0 3px 8px rgba(48, 30, 14, 0.1);
+    }
+    .tab-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .tab-body::-webkit-scrollbar { width: 6px; }
+    .tab-body::-webkit-scrollbar-thumb { background: #cbb089; border-radius: 99px; }
+
+    .ac-dialogue {
+      position: relative;
+      background: #fffdf8;
+      border: 2px solid var(--parchment-border);
+      border-radius: 20px;
+      padding: 16px 15px 13px;
+      margin-top: 10px;
+    }
+    .ac-nametag {
+      position: absolute;
+      top: -13px;
+      left: 16px;
+      background: #2b6a8e;
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.88rem;
+      padding: 3px 14px;
+      border-radius: 999px;
+      border: 2px solid #fffdf8;
+    }
+    .ac-dialogue-inner { display: flex; gap: 12px; align-items: center; }
+    .avatar-circle {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--teal-soft);
+      border: 2px solid #a8dcd7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      flex-shrink: 0;
+    }
+    .ac-dialogue p { margin: 0; font-size: 0.84rem; line-height: 1.5; }
+
+    .quest-card {
+      background: linear-gradient(135deg, #fff6d9, #fce7b2);
+      border: 2px solid #dcb25b;
+      border-radius: 18px;
+      padding: 11px 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.83rem;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      font-weight: 700;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.95); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-teal {
+      background: linear-gradient(180deg, #35a09d, #247875);
+      color: #fff;
+      border-radius: 13px;
+      padding: 8px 13px;
+      font-size: 0.83rem;
+      box-shadow: 0 3px 0 #195957;
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #f3a633, #d38211);
+      color: #fff;
+      border-radius: 13px;
+      padding: 8px 13px;
+      font-size: 0.83rem;
+      box-shadow: 0 3px 0 #9f5f06;
+    }
+    .btn-cream {
+      background: #fffdf7;
+      color: var(--ink);
+      border: 2px solid var(--parchment-border);
+      border-radius: 13px;
+      padding: 6px 11px;
+      font-size: 0.81rem;
+    }
+
+    .trade-row {
+      display: grid;
+      grid-template-columns: 1.3fr 0.85fr auto;
+      align-items: center;
+      gap: 8px;
+      background: #fffdf8;
+      border: 2px solid var(--parchment-border);
+      border-radius: 16px;
+      padding: 9px 11px;
+    }
+    .badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; font-weight: 800; }
+    .badge.hot { background: var(--coral-soft); color: var(--coral); }
+    .badge.cheap { background: var(--teal-soft); color: var(--teal); }
+
+    .cabin-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: #e5cfa8;
+      padding: 11px;
+      border-radius: 18px;
+      border: 2px solid #bfa070;
+    }
+    .cabin-slot {
+      aspect-ratio: 1;
+      background: #fbf2de;
+      border: 2px dashed #bfa070;
+      border-radius: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    .cabin-slot small { font-size: 0.64rem; color: var(--muted); }
+    .furn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .furn-card {
+      background: #fffdf8;
+      border: 2px solid var(--parchment-border);
+      border-radius: 15px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.83rem;
+    }
+    .museum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .museum-item {
+      background: #f6ebd4;
+      border: 2px solid var(--parchment-border);
+      border-radius: 15px;
+      padding: 9px 6px;
+      text-align: center;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .museum-item.found { background: #fffdf8; border-color: #3da8a5; color: var(--ink); font-weight: 800; }
+    .museum-item .ico { font-size: 1.5rem; display: block; margin-bottom: 3px; }
+
+    .bottom-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(180deg, var(--parchment-light), var(--parchment));
+      border: 2.5px solid var(--parchment-border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      box-shadow: var(--shadow);
+      z-index: 20;
+      max-width: calc(100vw - 24px);
+    }
+    .dock-status { font-size: 0.84rem; font-weight: 800; padding: 0 8px; white-space: nowrap; }
+    .hint-badge {
+      position: fixed;
+      bottom: 80px;
+      left: 16px;
+      background: rgba(62, 43, 29, 0.72);
+      color: #fff9ec;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .toast-wrap {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .toast {
+      background: #3e2b1d;
+      color: #fcf4e1;
+      border: 2px solid #e5c38a;
+      padding: 9px 20px;
+      border-radius: 999px;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.94rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+      animation: pop 0.22s ease;
+    }
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="threeMount"></div>
+  <div id="labelsLayer"></div>
+  <div class="toast-wrap" id="toasts"></div>
+
+  <!-- Title Screen -->
+  <div class="title-overlay" id="titleOverlay">
+    <div class="title-scroll">
+      <span class="top-ship">⛵</span>
+      <h1>바다마을 항해일지</h1>
+      <p>따뜻한 항구의 아침 · 동물의 숲 × 대항해시대</p>
+    </div>
+    <div class="title-menu">
+      <button class="parchment-btn primary" id="newGameBtn">☸️ 새 게임</button>
+      <button class="parchment-btn" id="continueBtn" disabled>📖 이어하기</button>
+      <button class="parchment-btn" id="settingsBtn">⚙️ 설정</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <h2 style="margin:0; font-size:1.3rem;">⚙️ 항해 설정</h2>
+      <label style="display:flex; justify-content:space-between; align-items:center; font-weight:700;">
+        <span>🎵 BGM 및 효과음</span>
+        <button class="btn-teal" id="modalAudioBtn">켜짐</button>
+      </label>
+      <label style="display:flex; justify-content:space-between; align-items:center; font-weight:700;">
+        <span>💾 저장 데이터 초기화</span>
+        <button class="btn-cream" id="resetSaveBtn">초기화</button>
+      </label>
+      <button class="parchment-btn" id="closeSettingsBtn" style="padding:9px; font-size:1rem;">닫기</button>
+    </div>
+  </div>
+
+  <div class="top-hud">
+    <div class="hud-group">
+      <button class="pill-card logo-pill" id="homeTitleBtn">⛵ 바다마을 항해일지</button>
+      <div class="pill-card bells">💰 <span id="bells">300</span> 벨</div>
+      <div class="pill-card">📦 <span id="cargoCount">0</span>/<span id="cargoMax">6</span></div>
+      <div class="pill-card">🚢 <span id="shipName">고래범선 1호</span></div>
+      <div class="pill-card">🏛️ <span id="museumCount">0</span>/9</div>
+      <button class="pill-card" id="timeWeatherBtn" style="cursor:pointer;" title="클릭하면 날씨가 바뀌어요!">🌅 07:30 · ☀️ 맑음</button>
+    </div>
+    <div class="hud-group">
+      <button class="pill-card" id="audioToggleBtn" style="cursor:pointer;">🔊 소리 켜짐</button>
+      <button class="pill-card" id="toggleDrawerBtn" style="cursor:pointer;">📖 항해일지</button>
+    </div>
+  </div>
+
+  <aside class="log-drawer" id="logDrawer">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="port">🏝️ 마을</button>
+      <button class="tab-btn" data-tab="trade">🧺 교역소</button>
+      <button class="tab-btn" data-tab="cabin">🛋️ 선실</button>
+      <button class="tab-btn" data-tab="museum">🏛️ 박물관</button>
+    </div>
+    <div class="tab-body" id="tabBody"></div>
+  </aside>
+
+  <div class="hint-badge">🖱️ 섬 클릭: 자동 항해 · ⌨️ WASD/방향키: 직접 조종 · 드래그/휠: 카메라</div>
+
+  <div class="bottom-dock">
+    <div class="dock-status" id="voyageStatus">📍 햇살 항구마을</div>
+    <button class="btn-teal" id="disembarkBtn" style="background:linear-gradient(180deg,#5b8bd9,#3b66b0);box-shadow:0 3px 0 #28477d;">🚶 섬에 내리기</button>
+    <button class="btn-teal" id="fishBtn">🎣 낚시하기</button>
+    <button class="btn-gold" id="bottleBtn">🍾 유리병 줍기</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+    const SAVE_KEY = 'sea_village_logbook_v1';
+
+    const GOODS = {
+      apple: { name: '아침 사과', icon: '🍎', base: 40 },
+      pineapple: { name: '산호 파인애플', icon: '🍍', base: 65 },
+      pearl: { name: '분홍 진주', icon: '🦪', base: 130 },
+      honey: { name: '꽃밭 꿀', icon: '🍯', base: 75 },
+      pottery: { name: '고대 도자기', icon: '🏺', base: 145 }
+    };
+
+    const ISLANDS = [
+      {
+        id: 'home', name: '햇살 항구마을', x: 0, z: 0, grass: 0x79cf66, theme: 'home',
+        resident: '항해사 멍구 & 상인 토리', avatar: '🐶',
+        greeting: '좋은 아침이야 선장님! 언덕 풍차가 힘차게 돌고 있어. 항구 안의 소원의 종탑과 과수원도 둘러볼래?',
+        cheap: 'apple', hot: 'pottery',
+        quest: { want: 'pineapple', qty: 2, rewardBells: 180, rewardFurn: 'palm', text: '산호 섬의 파인애플 2개를 구해다 줘!' },
+        spots: [
+          { id: 'windmill', icon: '🌬️', name: '언덕 위 풍차방앗간', desc: '바닷바람을 맞으며 숨겨진 행운을 찾습니다.', kind: 'bells', amount: 65 },
+          { id: 'orchard', icon: '🍎', name: '토리의 사과 과수원', desc: '토끼 상인 토리의 바구니에서 사과를 나눕니다.', kind: 'cargo', item: 'apple' },
+          { id: 'plaza', icon: '🏛️', name: '항구 박물관 광장', desc: '돌바닥 틈에서 반짝이는 옛 동전을 찾습니다.', kind: 'relic' }
+        ]
+      },
+      {
+        id: 'south', name: '산호 야자섬', x: 68, z: 58, grass: 0xf4d57c, theme: 'palm',
+        resident: '어부 해달 라코', avatar: '🦦',
+        greeting: '안녕 선장님! 파란 앞치마 입고 갓 잡은 생선을 챙겼어. 저쪽 돌 아치 너머 동굴도 꼭 가봐!',
+        cheap: 'pineapple', hot: 'honey',
+        quest: { want: 'apple', qty: 2, rewardBells: 150, rewardFurn: 'hammock', text: '햇살 항구의 아삭한 사과 2개가 먹고 싶어!' },
+        spots: [
+          { id: 'arch', icon: '🪨', name: '바다 돌다리 아치', desc: '아치 아래 얕은 물가에서 진주를 찾습니다.', kind: 'cargo', item: 'pearl' },
+          { id: 'cave', icon: '🗿', name: '비밀 폭포 동굴', desc: '폭포 뒤편의 작은 보물 상자를 열어봅니다.', kind: 'relic' },
+          { id: 'hut', icon: '🍹', name: '라코의 어부 오두막', desc: '시원한 주스를 마시며 시세 소문을 듣습니다.', kind: 'hint' }
+        ]
+      },
+      {
+        id: 'north', name: '등대 유적섬', x: -62, z: -56, grass: 0xc2b2e0, theme: 'ruin',
+        resident: '고고학자 코코', avatar: '🦊',
+        greeting: '후후, 아침 노을이 비치는 등대와 신전이 정말 아름답지? 찻집에서 따뜻한 차 한 잔 하고 가.',
+        cheap: 'pottery', hot: 'apple',
+        quest: { want: 'pearl', qty: 1, rewardBells: 260, rewardFurn: 'globe', text: '분홍 진주 1개만 구해오면 황금 지구본을 선물할게!' },
+        spots: [
+          { id: 'temple', icon: '🔮', name: '해돋이 수정 신전', desc: '고대 기둥 사이의 신비한 문양을 해독합니다.', kind: 'relic' },
+          { id: 'lighthouse', icon: '🗼', name: '하얀 등대 전망대', desc: '망원경으로 바다 위 유리병 위치를 포착합니다.', kind: 'bottle' },
+          { id: 'teahouse', icon: '🍯', name: '꽃향기 꿀 찻집', desc: '향긋한 꿀차를 마시며 꿀 한 병을 선물받습니다.', kind: 'cargo', item: 'honey' }
+        ]
+      }
+    ];
+
+    const FURNITURE = {
+      hammock: { name: '야자 해먹', icon: '🏖️', price: 150 },
+      palm: { name: '미니 야자수', icon: '🌴', price: 120 },
+      tea: { name: '따뜻한 찻상', icon: '🍵', price: 160 },
+      lamp: { name: '항구 랜턴', icon: '🏮', price: 140 },
+      globe: { name: '황금 지구본', icon: '🌍', price: 220 },
+      aquarium: { name: '바다 어항', icon: '🐠', price: 180 },
+      rug: { name: '꽃무늬 러그', icon: '🧶', price: 110 },
+      compass: { name: '나침반 탁자', icon: '🧭', price: 200 }
+    };
+
+    const MUSEUM_ITEMS = [
+      { id: 'clown', name: '흰동가리', icon: '🐠' },
+      { id: 'tuna', name: '파란 물고기', icon: '🐟' },
+      { id: 'puffer', name: '가시복어', icon: '🐡' },
+      { id: 'squid', name: '별빛 오징어', icon: '🦑' },
+      { id: 'shell', name: '무지개 소라', icon: '🐚' },
+      { id: 'crown', name: '선장의 왕관', icon: '👑' },
+      { id: 'fossil', name: '암모나이트', icon: '🐌' },
+      { id: 'map', name: '낡은 해도', icon: '🗺️' },
+      { id: 'gem', name: '아침 사파이어', icon: '💎' }
+    ];
+
+    const SHIPS = [
+      { name: '고래범선 1호', maxCargo: 6, speed: 11, price: 0 },
+      { name: '아늑한 스쿠너', maxCargo: 12, speed: 15, price: 450 },
+      { name: '황금 아침 범선', maxCargo: 20, speed: 19, price: 1100 }
+    ];
+
+    function defaultState() {
+      return {
+        bells: 300,
+        shipIdx: 0,
+        currentIsland: 'home',
+        autoTarget: null,
+        cargo: { apple: 2 },
+        prices: {},
+        completedQuests: {},
+        exploredSpots: {},
+        ownedFurn: ['rug', 'compass'],
+        cabin: ['rug', null, null, null, null, null, null, 'compass'],
+        selectedFurn: null,
+        museum: [],
+        bagMuseum: [],
+        activeTab: 'port',
+        bottleReady: true
+      };
+    }
+
+    let state = defaultState();
+
+    function saveGame() {
+      try {
+        const copy = { ...state, autoTarget: null };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
+      } catch (e) {}
+    }
+
+    function hasSave() {
+      return !!localStorage.getItem(SAVE_KEY);
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        state = { ...defaultState(), ...parsed, autoTarget: null };
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function toast(msg) {
+      const wrap = document.getElementById('toasts');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
+    }
+
+    function rollPrices() {
+      ISLANDS.forEach(isl => {
+        state.prices[isl.id] = {};
+        Object.keys(GOODS).forEach(k => {
+          let mult = 0.9 + Math.random() * 0.25;
+          if (k === isl.cheap) mult = 0.68;
+          if (k === isl.hot) mult = 1.65;
+          state.prices[isl.id][k] = Math.round(GOODS[k].base * mult);
+        });
+      });
+    }
+
+    function getCargoCount() {
+      return Object.values(state.cargo).reduce((a, b) => a + b, 0);
+    }
+
+    function updateHeader() {
+      document.getElementById('bells').textContent = state.bells;
+      document.getElementById('cargoCount').textContent = getCargoCount();
+      document.getElementById('cargoMax').textContent = SHIPS[state.shipIdx].maxCargo;
+      document.getElementById('shipName').textContent = SHIPS[state.shipIdx].name;
+      document.getElementById('museumCount').textContent = state.museum.length;
+    }
+
+    function getIsland(id) {
+      return ISLANDS.find(i => i.id === id);
+    }
+
+    // --- Web Audio BGM & Sound Effects ---
+    const audio = {
+      ctx: null,
+      enabled: true,
+      bgmStarted: false,
+      step: 0,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        if (!this.bgmStarted && this.enabled) this.startBGM();
+      },
+      tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      },
+      startBGM() {
+        if (this.bgmStarted) return;
+        this.bgmStarted = true;
+        const melody = [
+          523.25, 659.25, 783.99, 659.25, 987.77, 783.99, 659.25, 587.33,
+          440.00, 523.25, 659.25, 523.25, 783.99, 659.25, 523.25, 493.88,
+          349.23, 440.00, 523.25, 659.25, 698.46, 659.25, 523.25, 440.00,
+          392.00, 493.88, 587.33, 659.25, 783.99, 659.25, 587.33, 493.88
+        ];
+        const bass = [
+          130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+          110.00, 0, 164.81, 0, 110.00, 0, 164.81, 0,
+          87.31,  0, 130.81, 0, 87.31,  0, 130.81, 0,
+          98.00,  0, 146.83, 0, 98.00,  0, 146.83, 0
+        ];
+        setInterval(() => {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          const idx = this.step % melody.length;
+          if (melody[idx]) this.tone(melody[idx], 0.34, 'triangle', 0.03);
+          if (bass[idx]) this.tone(bass[idx], 0.45, 'sine', 0.038);
+          this.step++;
+        }, 280);
+      },
+      click() { this.init(); this.tone(660, 0.07, 'sine', 0.06); },
+      coin() { this.init(); this.tone(987.77, 0.1, 'triangle', 0.08, 0); this.tone(1318.5, 0.22, 'triangle', 0.08, 0.07); },
+      sail() { this.init(); [392, 493.88, 587.33, 783.99].forEach((f, i) => this.tone(f, 0.18, 'sine', 0.06, i * 0.06)); },
+      dock() { this.init(); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.07, i * 0.08)); },
+      fish() { this.init(); this.tone(330, 0.12, 'sine', 0.07, 0); this.tone(440, 0.12, 'sine', 0.07, 0.06); this.tone(659.25, 0.24, 'triangle', 0.08, 0.13); },
+      place() { this.init(); this.tone(320, 0.09, 'triangle', 0.08, 0); this.tone(480, 0.11, 'sine', 0.06, 0.04); },
+      upgrade() { this.init(); [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.085, i * 0.09)); }
+    };
+
+    function syncAudioUI() {
+      const label = audio.enabled ? '🔊 소리 켜짐' : '🔇 음소거';
+      document.getElementById('audioToggleBtn').textContent = label;
+      document.getElementById('modalAudioBtn').textContent = audio.enabled ? '켜짐' : '꺼짐';
+    }
+    document.getElementById('audioToggleBtn').addEventListener('click', () => {
+      audio.enabled = !audio.enabled;
+      if (audio.enabled) { audio.init(); audio.click(); }
+      syncAudioUI();
+    });
+    document.getElementById('modalAudioBtn').addEventListener('click', () => {
+      audio.enabled = !audio.enabled;
+      if (audio.enabled) { audio.init(); audio.click(); }
+      syncAudioUI();
+    });
+
+    // --- Three.js Golden Morning Harbor Scene ---
+    const mount = document.getElementById('threeMount');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xffdec8, 0.0058);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 320);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    mount.appendChild(renderer.domElement);
+
+    // Warm Morning Gradient Sky (Blue zenith -> Lavender -> Peach Golden Horizon)
+    const skyGeo = new THREE.SphereGeometry(190, 32, 24);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(0x5eb8f2) },
+        midColor: { value: new THREE.Color(0xd7c7ee) },
+        horizonColor: { value: new THREE.Color(0xffd7b5) }
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 midColor;
+        uniform vec3 horizonColor;
+        varying vec3 vWorldPos;
+        void main() {
+          float h = clamp(normalize(vWorldPos).y, 0.0, 1.0);
+          vec3 col = mix(horizonColor, midColor, smoothstep(0.0, 0.26, h));
+          col = mix(col, topColor, smoothstep(0.22, 0.78, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    // Glowing Morning Sun on Horizon
+    const sunDisc = new THREE.Mesh(
+      new THREE.SphereGeometry(8.5, 28, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfff5cc })
+    );
+    sunDisc.position.set(18, 16, -95);
+    scene.add(sunDisc);
+
+    // Twinkling Starfield for Nighttime
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(450 * 3);
+    for (let i = 0; i < 450; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI * 0.44;
+      const r = 175;
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.cos(phi);
+      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xfff8dc, size: 1.2, transparent: true, opacity: 0 });
+    const starField = new THREE.Points(starGeo, starMat);
+    scene.add(starField);
+
+    // 3D Rain Streaks System
+    const rainCount = 450;
+    const rainGeo = new THREE.BufferGeometry();
+    const rainPos = new Float32Array(rainCount * 6);
+    for (let i = 0; i < rainCount; i++) {
+      const rx = (Math.random() - 0.5) * 65;
+      const ry = Math.random() * 32;
+      const rz = (Math.random() - 0.5) * 65;
+      rainPos[i * 6] = rx; rainPos[i * 6 + 1] = ry; rainPos[i * 6 + 2] = rz;
+      rainPos[i * 6 + 3] = rx - 0.25; rainPos[i * 6 + 4] = ry - 1.3; rainPos[i * 6 + 5] = rz;
+    }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    const rainMat = new THREE.LineBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.55 });
+    const rainSystem = new THREE.LineSegments(rainGeo, rainMat);
+    rainSystem.visible = false;
+    scene.add(rainSystem);
+
+    // Time of Day & Weather State
+    let timeOfDay = 7.5; // 0..24 (starts 07:30 morning)
+    const WEATHERS = [
+      { id: 'clear', label: '☀️ 맑음', fog: 0.0052 },
+      { id: 'cloudy', label: '⛅ 구름', fog: 0.0068 },
+      { id: 'rain', label: '🌧️ 보슬비', fog: 0.0095 },
+      { id: 'fog', label: '🌫️ 해무', fog: 0.0155 }
+    ];
+    let weatherIdx = 0;
+    let weatherTimer = 0;
+    document.getElementById('timeWeatherBtn').addEventListener('click', () => {
+      weatherIdx = (weatherIdx + 1) % WEATHERS.length;
+      weatherTimer = 0;
+      audio.click();
+      toast(`🌦️ 날씨가 [${WEATHERS[weatherIdx].label}](으)로 바뀌었어요!`);
+    });
+
+    // Procedural Textures
+    function makeCanvasTex(size, drawFn, repeat = 1) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      drawFn(c.getContext('2d'), size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeat, repeat);
+      return tex;
+    }
+
+    const woodTex = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#c88b58';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 40; i++) {
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(90,48,18,0.18)' : 'rgba(255,230,195,0.15)';
+        ctx.lineWidth = 1 + Math.random() * 2.5;
+        ctx.beginPath();
+        const y = (i / 40) * s;
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(s * 0.33, y + (Math.random() - 0.5) * 10, s * 0.66, y + (Math.random() - 0.5) * 10, s, y);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(65,35,12,0.28)';
+      ctx.lineWidth = 2;
+      for (let p = 1; p < 4; p++) {
+        ctx.beginPath(); ctx.moveTo(0, (p * s) / 4); ctx.lineTo(s, (p * s) / 4); ctx.stroke();
+      }
+    }, 2);
+
+    const cobbleTex = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#e7d7bf';
+      ctx.fillRect(0, 0, s, s);
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#d8c3a5' : '#cdb594';
+          ctx.beginPath();
+          ctx.roundRect(x * 32 + 2, y * 32 + 2, 27, 27, 6);
+          ctx.fill();
+        }
+      }
+    }, 3);
+
+    const sandTex = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#f8e1a6';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 1600; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(180,135,70,0.16)' : 'rgba(255,252,235,0.22)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+      }
+    }, 3);
+
+    const grassTex = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 900; i++) {
+        ctx.fillStyle = Math.random() > 0.45 ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.14)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 2, 5);
+      }
+    }, 4);
+
+    // Whale Emblem Sail Texture (from the reference image!)
+    const whaleSailTex = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#fcf6e6';
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = 'rgba(160,130,90,0.18)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 10, s - 20, s - 20);
+      // Blue whale illustration
+      ctx.fillStyle = '#4f86b5';
+      ctx.beginPath();
+      ctx.ellipse(122, 130, 56, 32, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(170, 126);
+      ctx.lineTo(205, 102);
+      ctx.lineTo(195, 132);
+      ctx.lineTo(208, 152);
+      ctx.closePath();
+      ctx.fill();
+      // Wave lines under whale
+      ctx.strokeStyle = '#6da4d1';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(62, 174);
+      ctx.quadraticCurveTo(95, 160, 128, 174);
+      ctx.quadraticCurveTo(160, 188, 192, 172);
+      ctx.stroke();
+    }, 1);
+
+    const waterBump = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 140; i++) {
+        const g = ctx.createRadialGradient(
+          Math.random() * s, Math.random() * s, 1,
+          Math.random() * s, Math.random() * s, 14 + Math.random() * 18
+        );
+        g.addColorStop(0, 'rgba(255,255,255,0.24)');
+        g.addColorStop(1, 'rgba(128,128,128,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+      }
+    }, 14);
+
+    const inkMat = new THREE.MeshBasicMaterial({ color: 0x3b281c, side: THREE.BackSide });
+    function addInkOutline(mesh, scale = 1.055) {
+      const outline = new THREE.Mesh(mesh.geometry, inkMat);
+      outline.scale.setScalar(scale);
+      mesh.add(outline);
+    }
+
+    // Golden Morning Lighting
+    const hemiLight = new THREE.HemisphereLight(0xfff4dc, 0x6a8fc7, 1.05);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffdf9e, 1.45);
+    dirLight.position.set(18, 34, -45);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 150;
+    const d = 58;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    // Semi-Realistic Shimmering Morning Ocean
+    const oceanGeo = new THREE.PlaneGeometry(280, 280, 72, 72);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanBaseY = new Float32Array(oceanGeo.attributes.position.count);
+    for (let i = 0; i < oceanBaseY.length; i++) oceanBaseY[i] = oceanGeo.attributes.position.getY(i);
+    const oceanMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e8ec2,
+      roughness: 0.14,
+      metalness: 0.08,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.16,
+      bumpMap: waterBump,
+      bumpScale: 0.28
+    });
+    const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+    ocean.receiveShadow = true;
+    scene.add(ocean);
+
+    // Pink-tinted Morning Clouds & Seagulls
+    const clouds = [];
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xfff3eb, roughness: 0.95 });
+    for (let i = 0; i < 14; i++) {
+      const g = new THREE.Group();
+      for (let j = 0; j < 4; j++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(1.7 + Math.random() * 1.1, 12, 12), cloudMat);
+        puff.position.set((j - 1.5) * 1.5, Math.random() * 0.55, (Math.random() - 0.5) * 1.0);
+        g.add(puff);
+      }
+      g.position.set((Math.random() - 0.5) * 120, 34 + Math.random() * 6, (Math.random() - 0.5) * 120);
+      scene.add(g);
+      clouds.push({ mesh: g, speed: 0.35 + Math.random() * 0.4 });
+    }
+
+    const seagulls = [];
+    for (let i = 0; i < 6; i++) {
+      const gull = new THREE.Group();
+      const wingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+      const wL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.2), wingMat);
+      wL.position.x = -0.28; wL.rotation.z = 0.25;
+      const wR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.2), wingMat);
+      wR.position.x = 0.28; wR.rotation.z = -0.25;
+      gull.add(wL, wR);
+      scene.add(gull);
+      seagulls.push({ mesh: gull, angle: (i / 6) * Math.PI * 2, radius: 12 + (i % 3) * 4, y: 7 + (i % 2) * 2 });
+    }
+
+    // Expressive Storybook Character Builder (Matched to Reference Art)
+    function makeCharacter(bodyColor, species, shirtColor = 0x2d5885) {
+      const g = new THREE.Group();
+      const furMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.68 });
+      const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.72 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.7 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x261d18, roughness: 0.3 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+      const cheekMat = new THREE.MeshStandardMaterial({ color: 0xff8fa3, roughness: 0.8 });
+      const pinkMat = new THREE.MeshStandardMaterial({ color: 0xffb3c1, roughness: 0.75 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b935, metalness: 0.35, roughness: 0.3 });
+      const leatherMat = new THREE.MeshStandardMaterial({ color: 0x7c4926, roughness: 0.8 });
+
+      [-0.22, 0.22].forEach(fx => {
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), creamMat);
+        foot.scale.set(1, 0.65, 1.35);
+        foot.position.set(fx, 0.12, 0.08);
+        foot.castShadow = true;
+        g.add(foot);
+      });
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.52, 0.78, 16), shirtMat);
+      torso.position.y = 0.62;
+      torso.castShadow = true;
+      addInkOutline(torso, 1.06);
+      g.add(torso);
+
+      [-0.5, 0.5].forEach((ax, idx) => {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.28, 6, 10), furMat);
+        arm.position.set(ax, 0.68, 0.05);
+        arm.rotation.z = idx === 0 ? 0.55 : -0.55;
+        arm.castShadow = true;
+        g.add(arm);
+      });
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 20), species === 'captainCat' ? creamMat : furMat);
+      head.scale.set(1.06, 0.96, 1.0);
+      head.position.y = 1.52;
+      head.castShadow = true;
+      addInkOutline(head, 1.055);
+      g.add(head);
+
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 14), creamMat);
+      snout.scale.set(1.18, 0.85, 0.85);
+      snout.position.set(0, 1.4, 0.52);
+      g.add(snout);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), darkMat);
+      nose.scale.set(1.2, 0.85, 0.9);
+      nose.position.set(0, 1.47, 0.72);
+      g.add(nose);
+
+      [-0.22, 0.22].forEach(ex => {
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), whiteMat);
+        sclera.scale.set(1, 1.15, 0.5);
+        sclera.position.set(ex, 1.6, 0.55);
+        g.add(sclera);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 10), darkMat);
+        pupil.scale.set(1, 1.15, 0.6);
+        pupil.position.set(ex, 1.6, 0.58);
+        g.add(pupil);
+        const shine = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), whiteMat);
+        shine.position.set(ex + 0.03, 1.64, 0.63);
+        g.add(shine);
+      });
+
+      [-0.36, 0.36].forEach(cx => {
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), cheekMat);
+        cheek.scale.set(1.25, 0.7, 0.45);
+        cheek.position.set(cx, 1.42, 0.52);
+        g.add(cheek);
+      });
+
+      if (species === 'captainCat') {
+        const orangeCap = new THREE.Mesh(new THREE.SphereGeometry(0.61, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.45), furMat);
+        orangeCap.position.y = 1.54;
+        g.add(orangeCap);
+        [-0.36, 0.36].forEach((ex, i) => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 10), furMat);
+          ear.position.set(ex, 2.08, 0);
+          ear.rotation.z = i === 0 ? 0.24 : -0.24;
+          g.add(ear);
+        });
+        const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.09, 8, 16), new THREE.MeshStandardMaterial({ color: 0xd94e4e }));
+        scarf.rotation.x = Math.PI / 2;
+        scarf.position.set(0, 1.02, 0.04);
+        g.add(scarf);
+        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 0.12, 16), leatherMat);
+        belt.position.set(0, 0.38, 0);
+        g.add(belt);
+        const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.08), goldMat);
+        buckle.position.set(0, 0.38, 0.49);
+        g.add(buckle);
+        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.16), leatherMat);
+        bag.position.set(-0.48, 0.42, 0.18);
+        g.add(bag);
+        const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.48, 6, 10), furMat);
+        tail.position.set(0, 0.48, -0.58);
+        tail.rotation.x = 0.65;
+        g.add(tail);
+        const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.12, 3), new THREE.MeshStandardMaterial({ color: 0x26436b }));
+        hatBrim.position.set(0, 2.08, 0);
+        g.add(hatBrim);
+        const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0x26436b }));
+        hatTop.position.set(0, 2.26, 0);
+        g.add(hatTop);
+        const emblem = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), goldMat);
+        emblem.position.set(0, 2.26, 0.48);
+        g.add(emblem);
+        const feather = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 6), whiteMat);
+        feather.position.set(0.35, 2.45, -0.1);
+        feather.rotation.z = -0.45;
+        g.add(feather);
+      } else if (species === 'dogNav') {
+        [-0.56, 0.56].forEach((ex, i) => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshStandardMaterial({ color: 0x704225 }));
+          ear.scale.set(0.65, 1.35, 0.75);
+          ear.position.set(ex, 1.55, 0);
+          ear.rotation.z = i === 0 ? 0.35 : -0.35;
+          g.add(ear);
+        });
+        [-0.22, 0.22].forEach(gx => {
+          const goggle = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 16), new THREE.MeshStandardMaterial({ color: 0xb87b3e }));
+          goggle.position.set(gx, 1.98, 0.38);
+          goggle.add(new THREE.Mesh(new THREE.CircleGeometry(0.13, 12), new THREE.MeshBasicMaterial({ color: 0x9be2ff })));
+          g.add(goggle);
+        });
+        const mapScroll = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.65, 10), new THREE.MeshStandardMaterial({ color: 0xf4dfb6 }));
+        mapScroll.position.set(0.48, 0.65, 0.35);
+        mapScroll.rotation.z = 0.4;
+        g.add(mapScroll);
+      } else if (species === 'rabbit') {
+        [-0.24, 0.24].forEach((ex, i) => {
+          const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.5, 6, 10), furMat);
+          ear.position.set(ex, 2.38, 0);
+          ear.rotation.z = i === 0 ? 0.14 : -0.14;
+          g.add(ear);
+          const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.35, 4, 8), pinkMat);
+          inner.position.set(ex, 2.38, 0.08);
+          inner.rotation.z = i === 0 ? 0.14 : -0.14;
+          g.add(inner);
+        });
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.88, 0.08, 20), new THREE.MeshStandardMaterial({ color: 0xf4d37e }));
+        brim.position.set(0, 2.02, 0);
+        g.add(brim);
+        const flower = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), pinkMat);
+        flower.position.set(-0.55, 2.08, 0.35);
+        g.add(flower);
+        const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0xc98a4b }));
+        basket.position.set(0.46, 0.58, 0.35);
+        g.add(basket);
+        const apple = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+        apple.position.set(0.46, 0.72, 0.35);
+        g.add(apple);
+      } else if (species === 'otter') {
+        [-0.45, 0.45].forEach(ex => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), furMat);
+          ear.position.set(ex, 1.95, 0);
+          g.add(ear);
+        });
+        const hat = new THREE.Mesh(new THREE.SphereGeometry(0.58, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshStandardMaterial({ color: 0x3b6796 }));
+        hat.position.set(0, 1.62, 0);
+        g.add(hat);
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.12), creamMat);
+        apron.position.set(0, 0.52, 0.45);
+        g.add(apron);
+        const fish = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshStandardMaterial({ color: 0x62a8db }));
+        fish.scale.set(1.5, 0.85, 0.55);
+        fish.position.set(0, 0.72, 0.58);
+        g.add(fish);
+      } else if (species === 'fox') {
+        [-0.38, 0.38].forEach((ex, i) => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.52, 10), furMat);
+          ear.position.set(ex, 2.15, 0);
+          ear.rotation.z = i === 0 ? 0.24 : -0.24;
+          g.add(ear);
+        });
+        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 12), furMat);
+        tail.scale.set(0.85, 0.85, 1.5);
+        tail.position.set(0, 0.52, -0.65);
+        tail.rotation.x = 0.45;
+        g.add(tail);
+      }
+      return g;
+    }
+
+    function makeTree(trunkColor, leafColor, style) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.34, style === 'palm' ? 2.7 : 1.7, 10),
+        new THREE.MeshStandardMaterial({ color: trunkColor, roughness: 0.9 })
+      );
+      trunk.position.y = style === 'palm' ? 1.35 : 0.85;
+      trunk.castShadow = true;
+      g.add(trunk);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: leafColor, roughness: 0.7 });
+      if (style === 'palm') {
+        for (let a = 0; a < 6; a++) {
+          const frond = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), leafMat);
+          frond.scale.set(0.55, 0.2, 1.9);
+          const ang = (a / 6) * Math.PI * 2;
+          frond.position.set(Math.cos(ang) * 0.95, 2.6, Math.sin(ang) * 0.95);
+          frond.rotation.y = -ang + Math.PI / 2;
+          frond.rotation.x = 0.32;
+          frond.castShadow = true;
+          g.add(frond);
+        }
+      } else {
+        const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 14), leafMat);
+        c1.position.y = 2.25;
+        c1.castShadow = true;
+        g.add(c1);
+        const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 12), leafMat);
+        c2.position.set(0.5, 2.55, 0.25);
+        c2.castShadow = true;
+        g.add(c2);
+      }
+      return g;
+    }
+
+    // Build 3 Detailed Storybook Islands
+    const islandMeshes = [];
+    const villagers = [];
+    const foamRings = [];
+    const crystals = [];
+    const windmillBlades = [];
+    const labelsLayer = document.getElementById('labelsLayer');
+    const islandTagEls = {};
+
+    function getIslandGroundY(isl, wx, wz) {
+      const r = Math.hypot(wx - isl.x, wz - isl.z);
+      const sandY = r < 16.0 ? 0.12 + 0.11 * Math.sqrt(16.0 * 16.0 - r * r) : 0.45;
+      const hillY = r < 13.2 ? 0.72 + 0.16 * Math.sqrt(13.2 * 13.2 - r * r) : 0;
+      return Math.max(sandY, hillY, 0.45);
+    }
+
+    ISLANDS.forEach(isl => {
+      const g = new THREE.Group();
+      g.position.set(isl.x, 0, isl.z);
+
+      const lagoon = new THREE.Mesh(
+        new THREE.CircleGeometry(19.5, 42),
+        new THREE.MeshBasicMaterial({ color: 0x6ce8e4, transparent: true, opacity: 0.36 })
+      );
+      lagoon.rotation.x = -Math.PI / 2;
+      lagoon.position.y = 0.04;
+      g.add(lagoon);
+
+      const foam = new THREE.Mesh(
+        new THREE.RingGeometry(16.2, 17.3, 42),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+      );
+      foam.rotation.x = -Math.PI / 2;
+      foam.position.y = 0.07;
+      g.add(foam);
+      foamRings.push({ mesh: foam, phase: Math.random() * 6 });
+
+      const sand = new THREE.Mesh(
+        new THREE.SphereGeometry(16.0, 34, 18),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, map: isl.theme === 'home' ? cobbleTex : sandTex, bumpMap: sandTex, bumpScale: 0.08, roughness: 0.9 })
+      );
+      sand.scale.set(1, 0.11, 1);
+      sand.position.y = 0.12;
+      sand.receiveShadow = true;
+      sand.castShadow = true;
+      g.add(sand);
+
+      const hill = new THREE.Mesh(
+        new THREE.SphereGeometry(13.2, 34, 18),
+        new THREE.MeshStandardMaterial({ color: isl.grass, map: grassTex, bumpMap: grassTex, bumpScale: 0.06, roughness: 0.85 })
+      );
+      hill.scale.set(1, 0.16, 1);
+      hill.position.y = 0.72;
+      hill.receiveShadow = true;
+      hill.castShadow = true;
+      g.add(hill);
+
+      // Wooden Pier + Glowing Harbor Lanterns
+      const dock = new THREE.Mesh(
+        new THREE.BoxGeometry(2.5, 0.3, 5.6),
+        new THREE.MeshStandardMaterial({ color: 0xc28a5c, map: woodTex, bumpMap: woodTex, bumpScale: 0.06, roughness: 0.82 })
+      );
+      dock.position.set(0, 0.45, 14.5);
+      dock.castShadow = true;
+      g.add(dock);
+      [-1.1, 1.1].forEach(px => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x7c4e2c }));
+        post.position.set(px, 0.65, 17.0);
+        post.castShadow = true;
+        g.add(post);
+        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshStandardMaterial({ color: 0xffe484, emissive: 0xffb700, emissiveIntensity: 0.75 }));
+        lantern.position.set(px, 1.32, 17.0);
+        g.add(lantern);
+      });
+
+      // Helper for Uncharted Waters 2-style Port Town Buildings
+      function addTownHouse(hx, hy, hz, w, h, d, wallCol, roofCol, rotY = 0) {
+        const hg = new THREE.Group();
+        hg.position.set(hx, hy, hz);
+        hg.rotation.y = rotY;
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.8 }));
+        walls.position.y = h / 2;
+        walls.castShadow = true;
+        walls.receiveShadow = true;
+        hg.add(walls);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, h * 0.68, 4), new THREE.MeshStandardMaterial({ color: roofCol, roughness: 0.75 }));
+        roof.rotation.y = Math.PI / 4;
+        roof.position.y = h + h * 0.32;
+        roof.castShadow = true;
+        hg.add(roof);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(w * 0.24, h * 0.48, 0.1), new THREE.MeshStandardMaterial({ color: 0x7a4b2a }));
+        door.position.set(0, h * 0.24, d / 2 + 0.04);
+        hg.add(door);
+        [-w * 0.28, w * 0.28].forEach(wx => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.18, h * 0.22, 0.08), new THREE.MeshStandardMaterial({ color: 0xffe89e, emissive: 0xffb700, emissiveIntensity: 0.35 }));
+          win.position.set(wx, h * 0.62, d / 2 + 0.04);
+          hg.add(win);
+        });
+        g.add(hg);
+      }
+
+      if (isl.theme === 'home') {
+        // 1. 왕립 박물관 / 조합 본부 (중앙)
+        addTownHouse(0, 2.3, -4.5, 4.4, 2.8, 3.6, 0xfff5e4, 0xe36658, 0);
+        // 2. 교역소 창고 (서쪽) + 나무 상자
+        addTownHouse(-6.5, 2.1, -1.2, 3.4, 2.2, 3.0, 0xe8cfa4, 0xb86f46, 0.35);
+        // 3. 항구 선술집 / 여관 (동쪽)
+        addTownHouse(6.2, 2.1, -0.5, 3.4, 2.5, 3.0, 0xfff0d4, 0x4b749f, -0.35);
+        // 4. 조선소 작업장 (남서쪽 해안)
+        addTownHouse(-5.8, 1.9, 5.2, 3.0, 1.9, 2.6, 0xd9b382, 0x8c5332, 0.5);
+        // 5. 마을 상점 & 민가 2채
+        addTownHouse(-4.8, 2.0, -6.4, 2.8, 2.0, 2.5, 0xfff6ea, 0xe36658, 0.2);
+        addTownHouse(5.5, 2.0, -5.8, 2.8, 2.0, 2.5, 0xf7e6c4, 0xd9822b, -0.25);
+
+        // 6. 언덕 위 풍차방앗간
+        const mill = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.15, 4.2, 12), new THREE.MeshStandardMaterial({ color: 0xfff8eb }));
+        mill.position.set(4.5, 4.2, -3.5);
+        mill.castShadow = true;
+        g.add(mill);
+        const millRoof = new THREE.Mesh(new THREE.ConeGeometry(1.0, 1.1, 12), new THREE.MeshStandardMaterial({ color: 0xd96052 }));
+        millRoof.position.set(4.5, 6.8, -3.5);
+        g.add(millRoof);
+        const blades = new THREE.Group();
+        blades.position.set(4.5, 5.6, -2.5);
+        for (let b = 0; b < 4; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.8, 0.08), new THREE.MeshStandardMaterial({ color: 0xf7e6c4 }));
+          blade.position.y = 0.9;
+          const pivot = new THREE.Group();
+          pivot.rotation.z = (b * Math.PI) / 2;
+          pivot.add(blade);
+          blades.add(pivot);
+        }
+        g.add(blades);
+        windmillBlades.push(blades);
+
+        // 과수원 사과나무 + 수국 꽃밭
+        [[6.2, 2.0, 5.0], [8.0, 1.9, 3.2]].forEach(([tx, ty, tz]) => {
+          const tree = makeTree(0x8a5a36, 0x5bc96e, 'round');
+          tree.scale.setScalar(1.25);
+          tree.position.set(tx, ty, tz);
+          g.add(tree);
+        });
+        [[-3.2, 1.9, 7.5], [3.2, 1.9, 7.5]].forEach(([fx, fy, fz], i) => {
+          const bush = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 10), new THREE.MeshStandardMaterial({ color: i === 0 ? 0xb48cf2 : 0xff9ec4 }));
+          bush.position.set(fx, fy, fz);
+          g.add(bush);
+        });
+
+        const dogY = getIslandGroundY(isl, isl.x - 1.3, isl.z + 4.2);
+        const dog = makeCharacter(0xa66e46, 'dogNav', 0x4b749f);
+        dog.scale.setScalar(0.7);
+        dog.position.set(-1.3, dogY, 4.2);
+        g.add(dog);
+        villagers.push({ mesh: dog, baseY: dogY, phase: 0.4 });
+
+        const rabY = getIslandGroundY(isl, isl.x + 1.4, isl.z + 4.2);
+        const rabbit = makeCharacter(0xfff9f2, 'rabbit', 0x478a5c);
+        rabbit.scale.setScalar(0.65);
+        rabbit.position.set(1.4, rabY, 4.2);
+        g.add(rabbit);
+        villagers.push({ mesh: rabbit, baseY: rabY, phase: 2.1 });
+      } else if (isl.theme === 'palm') {
+        // 열대 항구 건물들 (회관, 창고, 오두막 3채)
+        addTownHouse(0, 2.3, -4.5, 4.0, 2.4, 3.2, 0xf7dfb4, 0xd99b43, 0);
+        addTownHouse(-6.2, 2.0, -1.5, 3.0, 2.0, 2.6, 0xf2d39c, 0xc77d32, 0.3);
+        addTownHouse(6.2, 2.0, -1.0, 3.0, 2.0, 2.6, 0xfff0d4, 0x3b8f6e, -0.35);
+        addTownHouse(5.5, 1.9, 4.8, 2.6, 1.8, 2.4, 0xf4d39c, 0xd96052, -0.5);
+
+        [[-6.5, 2.0, 4.5], [7.5, 1.9, 2.5], [-4.5, 2.1, -6.5], [4.5, 2.1, -6.5]].forEach(([tx, ty, tz], idx) => {
+          const t = makeTree(0x9b6b43, 0x4cc462, 'palm');
+          t.scale.setScalar(1.3);
+          t.position.set(tx, ty, tz);
+          t.rotation.z = idx % 2 === 0 ? 0.08 : -0.08;
+          g.add(t);
+        });
+        // 바다 돌다리 아치 + 폭포
+        [-2.2, 0.2].forEach(ax => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.65, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0x9aa5b1 }));
+          leg.position.set(ax - 3.5, 2.6, 5.2);
+          g.add(leg);
+        });
+        const archTop = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.75, 1.1), new THREE.MeshStandardMaterial({ color: 0x9aa5b1 }));
+        archTop.position.set(-4.5, 4.3, 5.2);
+        g.add(archTop);
+
+        const otY = getIslandGroundY(isl, isl.x + 0.4, isl.z + 4.2);
+        const otter = makeCharacter(0x8c6849, 'otter', 0x4b749f);
+        otter.scale.setScalar(0.7);
+        otter.position.set(0.4, otY, 4.2);
+        g.add(otter);
+        villagers.push({ mesh: otter, baseY: otY, phase: 1.2 });
+      } else if (isl.theme === 'ruin') {
+        // 고대 유적 항구 (고고학 연구소, 찻집, 석조 주택 3채 + 신전 + 거대 등대)
+        addTownHouse(-5.8, 2.1, 1.2, 3.4, 2.2, 2.8, 0xe8e2f4, 0x6b5b95, 0.35);
+        addTownHouse(5.8, 2.1, 1.5, 3.2, 2.1, 2.8, 0xfff0d4, 0xd96052, -0.35);
+        addTownHouse(-5.0, 2.0, -5.8, 2.8, 2.0, 2.5, 0xdcd4ec, 0x5c4d82, 0.2);
+        addTownHouse(4.8, 2.0, -5.8, 2.8, 2.0, 2.5, 0xeae4f6, 0x7e6bc4, -0.2);
+
+        [-1.8, 1.8].forEach(px => {
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 3.6, 12), new THREE.MeshStandardMaterial({ color: 0xe2dcf2 }));
+          pillar.position.set(px, 3.6, -4.2);
+          pillar.castShadow = true;
+          g.add(pillar);
+        });
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.65, 1.1), new THREE.MeshStandardMaterial({ color: 0xd4cbe8 }));
+        lintel.position.set(0, 5.5, -4.2);
+        lintel.castShadow = true;
+        g.add(lintel);
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.7),
+          new THREE.MeshStandardMaterial({ color: 0x6ef7ff, emissive: 0x1fc8db, emissiveIntensity: 0.7, roughness: 0.15 })
+        );
+        crystal.position.set(0, 3.9, -4.2);
+        g.add(crystal);
+        crystals.push(crystal);
+
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.15, 5.8, 14), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        tower.position.set(5.2, 4.8, -2.5);
+        tower.castShadow = true;
+        g.add(tower);
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.05, 1.5, 14), new THREE.MeshStandardMaterial({ color: 0xef5b5b }));
+        stripe.position.set(5.2, 4.8, -2.5);
+        g.add(stripe);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.9, 14), new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffb700, emissiveIntensity: 0.75 }));
+        top.position.set(5.2, 8.0, -2.5);
+        g.add(top);
+
+        const foxY = getIslandGroundY(isl, isl.x + 0.3, isl.z + 4.2);
+        const fox = makeCharacter(0xe68445, 'fox', 0x7e6bc4);
+        fox.scale.setScalar(0.7);
+        fox.position.set(0.3, foxY, 4.2);
+        g.add(fox);
+        villagers.push({ mesh: fox, baseY: foxY, phase: 3.0 });
+      }
+
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(17.0, 12, 12), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.userData = { islandId: isl.id };
+      g.add(hit);
+      islandMeshes.push(hit);
+      scene.add(g);
+
+      const tag = document.createElement('div');
+      tag.className = 'island-tag' + (isl.id === state.currentIsland ? ' active' : '');
+      tag.innerHTML = `<span>${isl.avatar}</span><span>${isl.name}</span>`;
+      tag.addEventListener('click', () => sailToIsland(isl));
+      labelsLayer.appendChild(tag);
+      islandTagEls[isl.id] = tag;
+    });
+
+    // Build Whale-Emblem Galleon Ship + Cheese Cat Captain!
+    const ISLAND_COLLISION_R = 17.8;
+    const shipGroup = new THREE.Group();
+    shipGroup.position.set(0, 0.42, 18.8);
+    scene.add(shipGroup);
+
+    function buildShipMesh(level) {
+      while (shipGroup.children.length) shipGroup.remove(shipGroup.children[0]);
+      const scale = 0.88 + level * 0.16;
+
+      const hullShape = new THREE.Shape();
+      hullShape.moveTo(0, 2.2);
+      hullShape.quadraticCurveTo(1.1, 1.1, 0.95, -1.5);
+      hullShape.quadraticCurveTo(0, -1.9, -0.95, -1.5);
+      hullShape.quadraticCurveTo(-1.1, 1.1, 0, 2.2);
+
+      const hullGeo = new THREE.ExtrudeGeometry(hullShape, {
+        depth: 0.75, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.16, bevelThickness: 0.16
+      });
+      hullGeo.rotateX(Math.PI / 2);
+      const hull = new THREE.Mesh(
+        hullGeo,
+        new THREE.MeshStandardMaterial({ color: level === 2 ? 0xf2b844 : 0xc68854, map: woodTex, bumpMap: woodTex, bumpScale: 0.06, roughness: 0.72 })
+      );
+      hull.scale.setScalar(scale);
+      hull.position.y = 0.55 * scale;
+      hull.castShadow = true;
+      addInkOutline(hull, 1.035);
+      shipGroup.add(hull);
+
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15 * scale, 0.65 * scale, 1.1 * scale),
+        new THREE.MeshStandardMaterial({ color: 0xfff4e0, roughness: 0.8 })
+      );
+      cabin.position.set(0, 0.95 * scale, -0.75 * scale);
+      cabin.castShadow = true;
+      addInkOutline(cabin, 1.045);
+      shipGroup.add(cabin);
+
+      const mast = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07, 0.1, 3.3 * scale, 10),
+        new THREE.MeshStandardMaterial({ color: 0x6b3e22 })
+      );
+      mast.position.set(0, 2.05 * scale, 0.2 * scale);
+      mast.castShadow = true;
+      shipGroup.add(mast);
+
+      // Whale Emblem Sail!
+      const sail = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2 * scale, 1.75 * scale, 8, 4),
+        new THREE.MeshStandardMaterial({ map: whaleSailTex, side: THREE.DoubleSide, roughness: 0.6 })
+      );
+      sail.position.set(0, 2.2 * scale, 0.3 * scale);
+      sail.castShadow = true;
+      shipGroup.add(sail);
+
+      // Blue Pennant Flag (like the image!)
+      const flag = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24 * scale, 0.7 * scale, 4),
+        new THREE.MeshStandardMaterial({ color: 0x3b6ea5 })
+      );
+      flag.rotation.z = -Math.PI / 2;
+      flag.position.set(0.35 * scale, 3.6 * scale, 0.2 * scale);
+      shipGroup.add(flag);
+
+      // Cheese Cat Captain on Deck!
+      const cap = makeCharacter(0xf3a952, 'captainCat', 0x2a456b);
+      cap.scale.setScalar(0.46);
+      cap.position.set(0, 0.72 * scale, 0.85 * scale);
+      cap.visible = !state.onFoot;
+      shipCaptainMesh = cap;
+      shipGroup.add(cap);
+    }
+    let shipCaptainMesh = null;
+    const playerChar = makeCharacter(0xf3a952, 'captainCat', 0x2a456b);
+    playerChar.scale.setScalar(0.68);
+    playerChar.visible = false;
+    scene.add(playerChar);
+
+    function setOnFoot(onFoot) {
+      state.onFoot = onFoot;
+      if (shipCaptainMesh) shipCaptainMesh.visible = !onFoot;
+      playerChar.visible = onFoot;
+      const btn = document.getElementById('disembarkBtn');
+      if (onFoot) {
+        const isl = getIsland(state.currentIsland);
+        playerChar.position.set(isl.x, 1.85, isl.z + 12.2);
+        playerChar.rotation.y = Math.PI;
+        btn.textContent = '⛵ 배 타기';
+        document.getElementById('voyageStatus').textContent = `🚶 ${isl.name} 산책 중`;
+      } else {
+        btn.textContent = '🚶 섬에 내리기';
+        document.getElementById('voyageStatus').textContent = `📍 ${getIsland(state.currentIsland).name}`;
+      }
+    }
+
+    document.getElementById('disembarkBtn').addEventListener('click', () => {
+      if (state.autoTarget) {
+        toast('⛵ 섬에 도착한 뒤에 내릴 수 있어요!');
+        return;
+      }
+      audio.click();
+      if (!state.onFoot) {
+        const isl = getIsland(state.currentIsland);
+        const dist = Math.hypot(shipGroup.position.x - isl.x, shipGroup.position.z - isl.z);
+        if (dist > ISLAND_COLLISION_R + 6) {
+          toast('🧭 섬 부두 가까이 다가가서 내려보세요!');
+          return;
+        }
+        setOnFoot(true);
+        toast(`🚶 ${isl.name}에 내렸어요! WASD/방향키로 돌아다녀 보세요!`);
+      } else {
+        setOnFoot(false);
+        toast('⛵ 다시 배에 올랐어요!');
+      }
+    });
+
+    buildShipMesh(0);
+
+    // Wake foam
+    const wakes = [];
+    let wakeTimer = 0;
+    function spawnWake(x, z) {
+      const w = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })
+      );
+      w.scale.set(1.3, 0.25, 1.3);
+      w.position.set(x, 0.08, z);
+      scene.add(w);
+      wakes.push({ mesh: w, life: 1.0 });
+    }
+
+    const bottleMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.2, 0.62, 10),
+      new THREE.MeshStandardMaterial({ color: 0x8ef5c8, emissive: 0x32c291, emissiveIntensity: 0.25, transparent: true, opacity: 0.9 })
+    );
+    bottleMesh.rotation.z = 0.5;
+    bottleMesh.position.set(12, 0.25, 12);
+    scene.add(bottleMesh);
+
+    // Camera Orbit + Zoom
+    let camYaw = 0.52;
+    let camPitch = 0.48;
+    let camDist = 34;
+    let isDragging = false;
+    let dragMoved = false;
+    let prevMouse = { x: 0, y: 0 };
+
+    mount.addEventListener('pointerdown', e => {
+      isDragging = true;
+      dragMoved = false;
+      prevMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevMouse.x;
+      const dy = e.clientY - prevMouse.y;
+      if (Math.hypot(dx, dy) > 4) dragMoved = true;
+      camYaw -= dx * 0.007;
+      camPitch = Math.max(0.22, Math.min(1.12, camPitch + dy * 0.006));
+      prevMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+    mount.addEventListener('wheel', e => {
+      e.preventDefault();
+      camDist = Math.max(16, Math.min(75, camDist + e.deltaY * 0.02));
+    }, { passive: false });
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    mount.addEventListener('click', e => {
+      if (dragMoved || !document.getElementById('titleOverlay').classList.contains('hidden')) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(islandMeshes);
+      if (hits.length > 0) sailToIsland(getIsland(hits[0].object.userData.islandId));
+    });
+
+    function sailToIsland(isl) {
+      if (state.onFoot) setOnFoot(false);
+      state.autoTarget = isl;
+      audio.sail();
+      document.getElementById('voyageStatus').textContent = `⛵ ${isl.name}(으)로 순항 중...`;
+      toast(`🧭 ${isl.name}(으)로 출항합니다!`);
+      renderTab();
+    }
+
+    const keys = {};
+    window.addEventListener('keydown', e => { keys[e.code] = true; });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    document.getElementById('toggleDrawerBtn').addEventListener('click', () => {
+      audio.click();
+      document.getElementById('logDrawer').classList.toggle('hidden');
+    });
+
+    // Title Screen & Settings Handlers
+    function syncContinueBtn() {
+      document.getElementById('continueBtn').disabled = !hasSave();
+    }
+    syncContinueBtn();
+
+    function enterGame() {
+      audio.init();
+      audio.click();
+      document.getElementById('titleOverlay').classList.add('hidden');
+      updateHeader();
+      renderTab();
+    }
+
+    document.getElementById('newGameBtn').addEventListener('click', () => {
+      state = defaultState();
+      rollPrices();
+      buildShipMesh(0);
+      const home = getIsland('home');
+      shipGroup.position.set(home.x, 0.42, home.z + 18.8);
+      saveGame();
+      enterGame();
+      toast('⛵ 새로운 항해를 시작해요!');
+    });
+
+    document.getElementById('continueBtn').addEventListener('click', () => {
+      if (loadGame()) {
+        buildShipMesh(state.shipIdx);
+        const cur = getIsland(state.currentIsland);
+        shipGroup.position.set(cur.x, 0.42, cur.z + 18.8);
+        document.getElementById('voyageStatus').textContent = `📍 ${cur.name}`;
+        enterGame();
+        toast(`📖 ${cur.name}에서 이어서 항해합니다!`);
+      }
+    });
+
+    document.getElementById('homeTitleBtn').addEventListener('click', () => {
+      audio.click();
+      syncContinueBtn();
+      document.getElementById('titleOverlay').classList.remove('hidden');
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      audio.click();
+      document.getElementById('settingsModal').classList.add('open');
+    });
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+      audio.click();
+      document.getElementById('settingsModal').classList.remove('open');
+    });
+    document.getElementById('resetSaveBtn').addEventListener('click', () => {
+      localStorage.removeItem(SAVE_KEY);
+      syncContinueBtn();
+      audio.click();
+      toast('💾 저장 데이터를 초기화했어요.');
+    });
+
+    // Sea Actions
+    document.getElementById('fishBtn').addEventListener('click', () => {
+      audio.fish();
+      const fishPool = MUSEUM_ITEMS.slice(0, 5);
+      const pick = fishPool[Math.floor(Math.random() * fishPool.length)];
+      if (!state.museum.includes(pick.id) && !state.bagMuseum.includes(pick.id)) {
+        state.bagMuseum.push(pick.id);
+        toast(`🎣 새로운 물고기 [${pick.icon} ${pick.name}]을(를) 낚았어요!`);
+      } else {
+        const bonus = 25 + Math.floor(Math.random() * 25);
+        state.bells += bonus;
+        toast(`🎣 ${pick.icon} ${pick.name} 판매! +${bonus} 벨`);
+      }
+      saveGame();
+      updateHeader();
+      renderTab();
+    });
+
+    document.getElementById('bottleBtn').addEventListener('click', () => {
+      if (!state.bottleReady) return;
+      audio.fish();
+      state.bottleReady = false;
+      document.getElementById('bottleBtn').disabled = true;
+      bottleMesh.visible = false;
+      const relics = MUSEUM_ITEMS.slice(5);
+      const pick = relics[Math.floor(Math.random() * relics.length)];
+      if (!state.museum.includes(pick.id) && !state.bagMuseum.includes(pick.id)) {
+        state.bagMuseum.push(pick.id);
+        toast(`🍾 유리병에서 보물 [${pick.icon} ${pick.name}] 발견!`);
+      } else {
+        state.bells += 60;
+        toast('🍾 유리병 속 반짝이는 금화 +60 벨!');
+      }
+      saveGame();
+      updateHeader();
+      renderTab();
+    });
+
+    function dockAt(isl) {
+      if (state.currentIsland === isl.id && !state.autoTarget) return;
+      state.currentIsland = isl.id;
+      state.autoTarget = null;
+      rollPrices();
+      state.exploredSpots = {};
+      state.bottleReady = true;
+      bottleMesh.visible = true;
+      bottleMesh.position.set((Math.random() - 0.5) * 34, 0.25, (Math.random() - 0.5) * 34);
+      document.getElementById('bottleBtn').disabled = false;
+      document.getElementById('voyageStatus').textContent = `📍 ${isl.name}`;
+      Object.entries(islandTagEls).forEach(([id, el]) => el.classList.toggle('active', id === isl.id));
+      audio.dock();
+      saveGame();
+      toast(`🏝️ ${isl.name}에 도착했어요!`);
+      renderTab();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let lastTime = performance.now();
+    const projVec = new THREE.Vector3();
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now * 0.0016;
+
+      // --- Day/Night Cycle & Weather Update ---
+      timeOfDay = (timeOfDay + dt * 0.14) % 24;
+      weatherTimer += dt;
+      if (weatherTimer > 45) {
+        weatherTimer = 0;
+        weatherIdx = (weatherIdx + 1) % WEATHERS.length;
+        toast(`🌦️ 날씨가 [${WEATHERS[weatherIdx].label}](으)로 변했어요!`);
+      }
+      const wObj = WEATHERS[weatherIdx];
+      const hh = String(Math.floor(timeOfDay)).padStart(2, '0');
+      const mm = String(Math.floor((timeOfDay % 1) * 60)).padStart(2, '0');
+      const phaseIcon = (timeOfDay >= 5.5 && timeOfDay < 10) ? '🌅' : (timeOfDay >= 10 && timeOfDay < 16.5) ? '☀️' : (timeOfDay >= 16.5 && timeOfDay < 19.5) ? '🌇' : '🌙';
+      document.getElementById('timeWeatherBtn').textContent = `${phaseIcon} ${hh}:${mm} · ${wObj.label}`;
+
+      // Sun arc & sky colors
+      const sunAngle = ((timeOfDay - 6) / 24) * Math.PI * 2;
+      const sunY = Math.sin(sunAngle) * 75;
+      const sunX = Math.cos(sunAngle) * 85;
+      sunDisc.position.set(sunX, sunY, -90);
+      sunDisc.visible = sunY > -12;
+      dirLight.position.set(sunX * 0.45, Math.max(10, sunY * 0.6), -45);
+
+      const dayFactor = Math.max(0, Math.min(1, (sunY + 10) / 45));
+      const sunsetFactor = Math.max(0, 1 - Math.abs(sunY - 6) / 22);
+      const rainDim = (wObj.id === 'rain' || wObj.id === 'cloudy') ? 0.72 : 1.0;
+
+      const cNightTop = new THREE.Color(0x0c1736), cDayTop = new THREE.Color(0x47a8eb);
+      const cNightMid = new THREE.Color(0x1b2b54), cDayMid = new THREE.Color(0xbce4fa);
+      const cNightHor = new THREE.Color(0x2b3e6b), cDayHor = new THREE.Color(0xeef8ff);
+      const cSunset = new THREE.Color(0xff9f7a);
+
+      skyMat.uniforms.topColor.value.copy(cNightTop).lerp(cDayTop, dayFactor).multiplyScalar(rainDim);
+      skyMat.uniforms.midColor.value.copy(cNightMid).lerp(cDayMid, dayFactor).lerp(new THREE.Color(0xd99ac5), sunsetFactor * 0.6).multiplyScalar(rainDim);
+      skyMat.uniforms.horizonColor.value.copy(cNightHor).lerp(cDayHor, dayFactor).lerp(cSunset, sunsetFactor * 0.85).multiplyScalar(rainDim);
+      scene.fog.color.copy(skyMat.uniforms.horizonColor.value);
+      scene.fog.density += (wObj.fog - scene.fog.density) * 0.04;
+
+      dirLight.intensity = (0.28 + dayFactor * 1.15) * rainDim;
+      dirLight.color.setHex(0xfff1cf).lerp(new THREE.Color(0xff9e5e), sunsetFactor * 0.7).lerp(new THREE.Color(0x9ab8ff), 1 - dayFactor);
+      hemiLight.intensity = (0.42 + dayFactor * 0.65) * rainDim;
+      starMat.opacity = Math.max(0, (1 - dayFactor * 1.6) * (wObj.id === 'rain' ? 0.2 : 0.95));
+
+      // Rain animation
+      rainSystem.visible = wObj.id === 'rain';
+      if (rainSystem.visible) {
+        rainSystem.position.set(shipGroup.position.x, 0, shipGroup.position.z);
+        const rp = rainGeo.attributes.position.array;
+        for (let i = 0; i < rainCount; i++) {
+          rp[i * 6 + 1] -= dt * 26;
+          rp[i * 6 + 4] -= dt * 26;
+          if (rp[i * 6 + 1] < 0) {
+            rp[i * 6 + 1] = 32;
+            rp[i * 6 + 4] = 30.7;
+          }
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      }
+
+      const pos = oceanGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        pos.setY(i, oceanBaseY[i] + Math.sin(x * 0.16 + t) * 0.17 + Math.cos(z * 0.16 + t * 0.85) * 0.14);
+      }
+      pos.needsUpdate = true;
+      oceanGeo.computeVertexNormals();
+      waterBump.offset.x += dt * 0.035;
+      waterBump.offset.y += dt * 0.025;
+
+      clouds.forEach(c => {
+        c.mesh.position.x += c.speed * dt;
+        if (c.mesh.position.x > 65) c.mesh.position.x = -65;
+      });
+      seagulls.forEach(sg => {
+        sg.angle += dt * 0.45;
+        sg.mesh.position.set(Math.cos(sg.angle) * sg.radius, sg.y + Math.sin(t * 3 + sg.angle) * 0.5, Math.sin(sg.angle) * sg.radius);
+        sg.mesh.rotation.y = -sg.angle;
+      });
+      villagers.forEach(v => { v.mesh.position.y = v.baseY + Math.abs(Math.sin(t * 2.1 + v.phase)) * 0.14; });
+      windmillBlades.forEach(b => { b.rotation.z -= dt * 1.1; });
+      foamRings.forEach(f => {
+        const s = 1 + Math.sin(t * 1.5 + f.phase) * 0.04;
+        f.mesh.scale.set(s, s, 1);
+      });
+      crystals.forEach(c => {
+        c.rotation.y += dt * 1.2;
+        c.position.y = 3.3 + Math.sin(t * 2) * 0.18;
+      });
+      if (bottleMesh.visible) {
+        bottleMesh.position.y = 0.22 + Math.sin(t * 2.5) * 0.12;
+        bottleMesh.rotation.y += dt * 0.8;
+      }
+
+      const inTitle = !document.getElementById('titleOverlay').classList.contains('hidden');
+      const speed = SHIPS[state.shipIdx].speed;
+      let moveX = 0, moveZ = 0;
+      if (!inTitle) {
+        if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+      }
+
+      let moving = false;
+      if (state.onFoot) {
+        const isl = getIsland(state.currentIsland);
+        let walking = false;
+        if (moveX !== 0 || moveZ !== 0) {
+          walking = true;
+          const angle = Math.atan2(moveX, moveZ) + camYaw;
+          playerChar.position.x += Math.sin(angle) * 7.8 * dt;
+          playerChar.position.z += Math.cos(angle) * 7.8 * dt;
+          playerChar.rotation.y = angle;
+          const dx = playerChar.position.x - isl.x;
+          const dz = playerChar.position.z - isl.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 14.2) {
+            playerChar.position.x = isl.x + (dx / d) * 14.2;
+            playerChar.position.z = isl.z + (dz / d) * 14.2;
+          }
+        }
+        const groundY = getIslandGroundY(isl, playerChar.position.x, playerChar.position.z);
+        playerChar.position.y = groundY + (walking ? Math.abs(Math.sin(t * 10)) * 0.16 : 0);
+      } else if (moveX !== 0 || moveZ !== 0) {
+        moving = true;
+        state.autoTarget = null;
+        const angle = Math.atan2(moveX, moveZ) + camYaw;
+        shipGroup.position.x = Math.max(-95, Math.min(95, shipGroup.position.x + Math.sin(angle) * speed * dt));
+        shipGroup.position.z = Math.max(-95, Math.min(95, shipGroup.position.z + Math.cos(angle) * speed * dt));
+        shipGroup.rotation.y = angle;
+      } else if (state.autoTarget) {
+        const target = state.autoTarget;
+        const tx = target.x;
+        const tz = target.z + 18.8;
+        const dx = tx - shipGroup.position.x;
+        const dz = tz - shipGroup.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.9) {
+          dockAt(target);
+        } else {
+          moving = true;
+          const ang = Math.atan2(dx, dz);
+          shipGroup.position.x += (dx / dist) * speed * dt;
+          shipGroup.position.z += (dz / dist) * speed * dt;
+          shipGroup.rotation.y = ang;
+        }
+      }
+
+      // Island Shoreline Collision Resolution (Never clip into islands!)
+      for (const isl of ISLANDS) {
+        const dx = shipGroup.position.x - isl.x;
+        const dz = shipGroup.position.z - isl.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < ISLAND_COLLISION_R) {
+          const nx = dist > 0.001 ? dx / dist : 0;
+          const nz = dist > 0.001 ? dz / dist : 1;
+          shipGroup.position.x = isl.x + nx * ISLAND_COLLISION_R;
+          shipGroup.position.z = isl.z + nz * ISLAND_COLLISION_R;
+          if (state.currentIsland !== isl.id) dockAt(isl);
+        } else if (moving && dist < ISLAND_COLLISION_R + 1.4 && state.currentIsland !== isl.id && !state.autoTarget) {
+          dockAt(isl);
+        }
+      }
+
+      if (moving) {
+        wakeTimer += dt;
+        if (wakeTimer > 0.14) { wakeTimer = 0; spawnWake(shipGroup.position.x, shipGroup.position.z); }
+      }
+      for (let i = wakes.length - 1; i >= 0; i--) {
+        const w = wakes[i];
+        w.life -= dt * 1.4;
+        if (w.life <= 0) { scene.remove(w.mesh); wakes.splice(i, 1); }
+        else {
+          w.mesh.material.opacity = w.life * 0.65;
+          const s = 1 + (1 - w.life) * 1.4;
+          w.mesh.scale.set(1.3 * s, 0.25, 1.3 * s);
+        }
+      }
+
+      shipGroup.position.y = 0.42 + Math.sin(t * 2.2) * 0.08;
+      shipGroup.rotation.z = Math.sin(t * 1.8) * 0.04;
+
+      const focus = state.onFoot ? playerChar.position : shipGroup.position;
+      const yaw = inTitle ? 0.4 + Math.sin(t * 0.25) * 0.18 : camYaw;
+      const distCam = state.onFoot ? Math.min(camDist, 24) : camDist;
+      const cx = focus.x + Math.sin(yaw) * Math.cos(camPitch) * distCam;
+      const cy = focus.y + Math.sin(camPitch) * distCam;
+      const cz = focus.z + Math.cos(yaw) * Math.cos(camPitch) * distCam;
+      camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.12);
+      camera.lookAt(focus.x, focus.y + 1.4, focus.z);
+
+      ISLANDS.forEach(isl => {
+        projVec.set(isl.x, 5.2, isl.z);
+        projVec.project(camera);
+        const el = islandTagEls[isl.id];
+        if (inTitle || projVec.z > 1) {
+          el.style.display = 'none';
+        } else {
+          el.style.display = 'flex';
+          el.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+          el.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+        }
+      });
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    // --- UI Tabs ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.click();
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.activeTab = btn.dataset.tab;
+        renderTab();
+      });
+    });
+
+    function renderTab() {
+      const body = document.getElementById('tabBody');
+      const isl = getIsland(state.currentIsland);
+
+      if (state.activeTab === 'port') {
+        const done = state.completedQuests[isl.id];
+        const haveQty = state.cargo[isl.quest.want] || 0;
+        const canComplete = !state.autoTarget && !done && haveQty >= isl.quest.qty;
+        const wantItem = GOODS[isl.quest.want];
+
+        body.innerHTML = `
+          <div class="ac-dialogue">
+            <div class="ac-nametag">${isl.resident}</div>
+            <div class="ac-dialogue-inner">
+              <div class="avatar-circle">${isl.avatar}</div>
+              <p>${state.autoTarget ? `${state.autoTarget.name}(으)로 순항 중이에요!` : isl.greeting}</p>
+            </div>
+          </div>
+          <div class="quest-card">
+            <div>
+              <strong>💌 주민의 부탁</strong><br/>
+              ${done ? '✅ 이미 도와주었어요! 정말 고마워!' : `${isl.quest.text}<br/><span style="color:#8c5200;">보상: ${isl.quest.rewardBells}벨 + ${FURNITURE[isl.quest.rewardFurn].icon} ${FURNITURE[isl.quest.rewardFurn].name}</span>`}
+            </div>
+            ${done ? '' : `<button class="btn-gold" id="questBtn" ${canComplete ? '' : 'disabled'}>전달 (${haveQty}/${isl.quest.qty})</button>`}
+          </div>
+          <div>
+            <strong style="font-size:0.86rem;">✨ 섬 안의 특색 장소 탐험</strong>
+            <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
+              ${isl.spots.map(sp => {
+                const visited = state.exploredSpots && state.exploredSpots[sp.id];
+                return `
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fffdf8; border:2px solid var(--parchment-border); border-radius:15px; padding:8px 11px;">
+                    <div style="font-size:0.82rem;">
+                      <strong>${sp.icon} ${sp.name}</strong><br/>
+                      <span style="color:var(--muted); font-size:0.75rem;">${sp.desc}</span>
+                    </div>
+                    <button class="btn-teal explore-spot" data-spot="${sp.id}" ${state.autoTarget || visited ? 'disabled' : ''}>
+                      ${visited ? '완료' : '탐험'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div>
+            <strong style="font-size:0.86rem;">🧭 빠른 출항</strong>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+              ${ISLANDS.map(target => `
+                <button class="btn-cream quick-sail" data-id="${target.id}" ${target.id === state.currentIsland && !state.autoTarget ? 'disabled' : ''}>
+                  ${target.avatar} ${target.name}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <strong style="font-size:0.86rem;">📦 실려 있는 화물</strong>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+              ${Object.entries(state.cargo).filter(([,q]) => q > 0).map(([k, q]) =>
+                `<span class="pill-card" style="padding:4px 10px; font-size:0.8rem;">${GOODS[k].icon} ${GOODS[k].name} ×${q}</span>`
+              ).join('') || '<span style="color:var(--muted); font-size:0.82rem;">아직 실린 화물이 없어요. 교역소에서 특산물을 사보세요!</span>'}
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('.explore-spot').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sp = isl.spots.find(s => s.id === btn.dataset.spot);
+            if (!sp) return;
+            if (!state.exploredSpots) state.exploredSpots = {};
+            state.exploredSpots[sp.id] = true;
+            if (sp.kind === 'bells') {
+              audio.coin();
+              state.bells += sp.amount;
+              toast(`🔔 ${sp.name}: +${sp.amount}벨을 얻었어요!`);
+            } else if (sp.kind === 'cargo') {
+              if (getCargoCount() < SHIPS[state.shipIdx].maxCargo) {
+                audio.fish();
+                state.cargo[sp.item] = (state.cargo[sp.item] || 0) + 1;
+                toast(`${sp.icon} ${sp.name}: ${GOODS[sp.item].icon} ${GOODS[sp.item].name} 1개를 얻었어요!`);
+              } else {
+                audio.coin();
+                state.bells += 45;
+                toast('📦 화물칸이 가득 차서 대신 +45벨을 받았어요!');
+              }
+            } else if (sp.kind === 'relic') {
+              const unfound = MUSEUM_ITEMS.filter(m => !state.museum.includes(m.id) && !state.bagMuseum.includes(m.id));
+              if (unfound.length > 0 && Math.random() < 0.75) {
+                audio.upgrade();
+                const pick = unfound[Math.floor(Math.random() * unfound.length)];
+                state.bagMuseum.push(pick.id);
+                toast(`${sp.icon} ${sp.name}에서 희귀 유물 [${pick.icon} ${pick.name}] 발견!`);
+              } else {
+                audio.coin();
+                state.bells += 85;
+                toast(`${sp.icon} ${sp.name}에서 보물 상자 +85벨 발견!`);
+              }
+            } else if (sp.kind === 'hint') {
+              audio.click();
+              state.bells += 35;
+              const other = ISLANDS.find(o => o.id !== isl.id);
+              toast(`🍹 라코의 정보: ${other.name}에서 ${GOODS[other.hot].icon} ${GOODS[other.hot].name}이(가) 인기래! (+35벨)`);
+            } else if (sp.kind === 'bottle') {
+              audio.fish();
+              state.bottleReady = true;
+              bottleMesh.visible = true;
+              document.getElementById('bottleBtn').disabled = false;
+              state.bells += 50;
+              toast('🗼 등대 망원경으로 바다 위 유리병을 포착했어요! (+50벨)');
+            }
+            saveGame();
+            updateHeader();
+            renderTab();
+          });
+        });
+        body.querySelectorAll('.quick-sail').forEach(b => b.addEventListener('click', () => sailToIsland(getIsland(b.dataset.id))));
+        const qBtn = document.getElementById('questBtn');
+        if (qBtn) {
+          qBtn.addEventListener('click', () => {
+            audio.coin();
+            state.cargo[isl.quest.want] -= isl.quest.qty;
+            state.bells += isl.quest.rewardBells;
+            state.completedQuests[isl.id] = true;
+            if (!state.ownedFurn.includes(isl.quest.rewardFurn)) state.ownedFurn.push(isl.quest.rewardFurn);
+            saveGame();
+            toast(`🎉 부탁 완료! +${isl.quest.rewardBells}벨 & ${FURNITURE[isl.quest.rewardFurn].name} 획득!`);
+            updateHeader();
+            renderTab();
+          });
+        }
+      }
+
+      if (state.activeTab === 'trade') {
+        if (state.autoTarget) {
+          body.innerHTML = '<p style="color:var(--muted);">⛵ 항해 중에는 교역소를 이용할 수 없어요. 섬에 도착하면 열립니다!</p>';
+          return;
+        }
+        const pMap = state.prices[isl.id];
+        const maxC = SHIPS[state.shipIdx].maxCargo;
+        const bestBuyer = ISLANDS.find(o => o.hot === isl.cheap);
+        body.innerHTML = `
+          <div style="background:var(--teal-soft); border:2px solid #9dd9d4; border-radius:14px; padding:10px 12px; font-size:0.83rem; line-height:1.45;">
+            <strong>💡 돈 버는 쉬운 방법!</strong><br/>
+            여기서 <strong style="color:var(--teal);">${GOODS[isl.cheap].icon} ${GOODS[isl.cheap].name}</strong>을(를) 싸게 사서
+            ${bestBuyer ? `<strong>${bestBuyer.avatar} ${bestBuyer.name}</strong>에 팔면 큰 돈을 벌어요!` : '다른 섬에 팔면 큰 돈을 벌어요!'}
+          </div>
+          ${Object.entries(GOODS).map(([k, g]) => {
+            const price = pMap[k];
+            const owned = state.cargo[k] || 0;
+            const isCheap = k === isl.cheap;
+            const isHot = k === isl.hot;
+            return `
+              <div class="trade-row">
+                <div>
+                  <div style="font-weight:800; font-size:0.9rem;">${g.icon} ${g.name}</div>
+                  <div style="display:flex; gap:4px; margin-top:2px;">
+                    ${isCheap ? '<span class="badge cheap">싸게 팜!</span>' : ''}
+                    ${isHot ? '<span class="badge hot">🔥 비싸게 사줘요!</span>' : ''}
+                  </div>
+                </div>
+                <div style="font-size:0.85rem; font-weight:800;">
+                  ${price}벨<br/><span style="color:var(--muted); font-weight:500; font-size:0.75rem;">내 배에 ${owned}개</span>
+                </div>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn-cream buy-btn" data-id="${k}" ${state.bells >= price && getCargoCount() < maxC ? '' : 'disabled'}>사기</button>
+                  <button class="btn-teal sell-btn" data-id="${k}" ${owned > 0 ? '' : 'disabled'}>팔기</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        `;
+        body.querySelectorAll('.buy-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.id;
+            const price = pMap[k];
+            if (state.bells >= price && getCargoCount() < maxC) {
+              audio.click();
+              state.bells -= price;
+              state.cargo[k] = (state.cargo[k] || 0) + 1;
+              saveGame(); updateHeader(); renderTab();
+            }
+          });
+        });
+        body.querySelectorAll('.sell-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.id;
+            if ((state.cargo[k] || 0) > 0) {
+              audio.coin();
+              state.cargo[k] -= 1;
+              state.bells += pMap[k];
+              toast(`💰 ${GOODS[k].icon} ${GOODS[k].name} 판매! +${pMap[k]}벨`);
+              saveGame(); updateHeader(); renderTab();
+            }
+          });
+        });
+      }
+
+      if (state.activeTab === 'cabin') {
+        body.innerHTML = `
+          <div style="font-size:0.82rem; color:var(--muted);">🛋️ 가구를 선택한 뒤 선실 칸을 눌러 아늑하게 꾸며보세요.</div>
+          <div class="cabin-grid">
+            ${state.cabin.map((fId, idx) => {
+              const f = fId ? FURNITURE[fId] : null;
+              return `<div class="cabin-slot" data-slot="${idx}">${f ? `${f.icon}<small>${f.name}</small>` : '<small>빈 자리</small>'}</div>`;
+            }).join('')}
+          </div>
+          <strong style="font-size:0.86rem;">🪑 가구 카탈로그</strong>
+          <div class="furn-grid">
+            ${Object.entries(FURNITURE).map(([k, f]) => {
+              const owned = state.ownedFurn.includes(k);
+              const selected = state.selectedFurn === k;
+              return `
+                <div class="furn-card" style="${selected ? 'border-color:var(--teal); background:var(--teal-soft);' : ''}">
+                  <div><strong>${f.icon} ${f.name}</strong></div>
+                  ${owned
+                    ? `<button class="btn-teal pick-furn" data-id="${k}">${selected ? '칸 선택 중' : '배치하기'}</button>`
+                    : `<button class="btn-cream buy-furn" data-id="${k}" ${state.bells >= f.price ? '' : 'disabled'}>구매 (${f.price}벨)</button>`}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        body.querySelectorAll('.pick-furn').forEach(btn => {
+          btn.addEventListener('click', () => { audio.click(); state.selectedFurn = btn.dataset.id; renderTab(); });
+        });
+        body.querySelectorAll('.buy-furn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.id;
+            if (state.bells >= FURNITURE[k].price) {
+              audio.coin();
+              state.bells -= FURNITURE[k].price;
+              state.ownedFurn.push(k);
+              state.selectedFurn = k;
+              toast(`🪑 ${FURNITURE[k].name}을(를) 장만했어요!`);
+              saveGame(); updateHeader(); renderTab();
+            }
+          });
+        });
+        body.querySelectorAll('.cabin-slot').forEach(slot => {
+          slot.addEventListener('click', () => {
+            const idx = Number(slot.dataset.slot);
+            audio.place();
+            if (state.selectedFurn) { state.cabin[idx] = state.selectedFurn; state.selectedFurn = null; }
+            else { state.cabin[idx] = null; }
+            saveGame(); renderTab();
+          });
+        });
+      }
+
+      if (state.activeTab === 'museum') {
+        const nextShip = SHIPS[state.shipIdx + 1];
+        body.innerHTML = `
+          <div style="border:2px solid var(--parchment-border); border-radius:18px; padding:12px; background:#fffdf8;">
+            <strong>🚢 조선소 · 고래범선 업그레이드</strong>
+            <p style="margin:6px 0 10px; font-size:0.82rem; color:var(--muted);">
+              현재 배: <strong>${SHIPS[state.shipIdx].name}</strong> (적재량 ${SHIPS[state.shipIdx].maxCargo}칸)
+            </p>
+            ${nextShip
+              ? `<button class="btn-gold" id="upgradeShipBtn" ${state.bells >= nextShip.price ? '' : 'disabled'}>
+                  ${nextShip.name}(으)로 키우기 (${nextShip.price}벨)
+                 </button>`
+              : '<span class="badge cheap">✨ 최고 단계 황금 아침 범선 보유 중!</span>'}
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:0.86rem;">🏛️ 모항 박물관 (${state.museum.length}/9)</strong>
+            <button class="btn-teal" id="donateBtn" ${state.bagMuseum.length > 0 && !state.autoTarget && state.currentIsland === 'home' ? '' : 'disabled'}>
+              기증 (${state.bagMuseum.length})
+            </button>
+          </div>
+          <div class="museum-grid">
+            ${MUSEUM_ITEMS.map(m => {
+              const found = state.museum.includes(m.id);
+              return `
+                <div class="museum-item ${found ? 'found' : ''}">
+                  <span class="ico">${found ? m.icon : '❓'}</span>
+                  ${found ? m.name : '미발견'}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        const upBtn = document.getElementById('upgradeShipBtn');
+        if (upBtn) {
+          upBtn.addEventListener('click', () => {
+            audio.upgrade();
+            state.bells -= nextShip.price;
+            state.shipIdx += 1;
+            buildShipMesh(state.shipIdx);
+            toast(`🚢 ${nextShip.name}(으)로 진화했어요!`);
+            saveGame(); updateHeader(); renderTab();
+          });
+        }
+        const donBtn = document.getElementById('donateBtn');
+        if (donBtn) {
+          donBtn.addEventListener('click', () => {
+            audio.upgrade();
+            const count = state.bagMuseum.length;
+            state.museum.push(...state.bagMuseum);
+            state.bagMuseum = [];
+            state.bells += count * 70;
+            toast(`🏛️ 박물관에 ${count}점을 기증해 +${count * 70}벨!`);
+            saveGame(); updateHeader(); renderTab();
+          });
+        }
+      }
+    }
+
+    rollPrices();
+    updateHeader();
+    renderTab();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
